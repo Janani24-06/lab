@@ -1,0 +1,74 @@
+mongodb
+npm init -y
+npm install express
+npm install mongoose
+node server.js
+server.js
+const express = require('express');
+const mongoose = require('mongoose');
+const app = express();
+
+app.use(express.json());
+
+// Connect to MongoDB Atlas
+mongoose.connect('mongodb+srv://rakshnata_db_user:0giIiQcdOpYagL6o@cluster0.gragc5l.mongodb.net/bookDB', {
+    useNewUrlParser: true,
+    useUnifiedTopology: true
+})
+.then(() => console.log("Connected to MongoDB Atlas"))
+.catch(err => console.error(" MongoDB connection error:", err));
+
+// Schema and model
+const Book = mongoose.model('Book', new mongoose.Schema({
+    title: String
+}));
+
+// Sample data in code
+const initialBooks = [
+    { title: "Harry Potter" },
+    { title: "The Hobbit" },
+    { title: "Ponniyin Selvan" }
+];
+
+// Function to insert data automatically if not already in DB
+async function initializeData() {
+    const count = await Book.countDocuments();
+    if (count === 0) {
+        await Book.insertMany(initialBooks);
+        console.log(" Initial data added to MongoDB Atlas");
+    } else {
+        console.log(" Data already exists in MongoDB Atlas");
+    }
+}
+
+// Call it after connection
+mongoose.connection.once('open', initializeData);
+
+// GET all books
+app.get('/books', async (req, res) => {
+    const books = await Book.find();
+    res.json(books);
+});
+
+// ADD a book
+app.post('/books', async (req, res) => {
+    await Book.create({ title: req.body.title });
+    res.send(' Book added to MongoDB Atlas');
+});
+
+// UPDATE a book
+app.put('/books/:id', async (req, res) => {
+    await Book.findByIdAndUpdate(req.params.id, { title: req.body.title });
+    res.send(' Book updated in MongoDB Atlas');
+});
+
+// DELETE a book
+app.delete('/books/:id', async (req, res) => {
+    await Book.findByIdAndDelete(req.params.id);
+    res.send(' Book deleted from MongoDB Atlas');
+});
+
+// Start the server
+app.listen(3000, () => {
+    console.log(' Server running at http://localhost:3000/books');
+});
